@@ -1,0 +1,12 @@
+# Ignore Markdown documentation updates
+
+# Python cache
+__pycache__/
+
+# SQLite database
+*.sqlite3
+
+# Virtual environment
+venv/
+
+

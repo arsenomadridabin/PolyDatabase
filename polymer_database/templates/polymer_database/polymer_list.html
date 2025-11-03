@@ -1,0 +1,418 @@
+{% extends 'polymer_database/base.html' %}
+{% load polymer_filters %}
+
+{% block title %}Polymer List - Polymer MD Database{% endblock %}
+
+{% block content %}
+<div class="search-container">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <h2 class="text-white text-center mb-4">
+                    <i class="fas fa-flask"></i> Polymer MD Database
+                </h2>
+                <p class="text-white text-center mb-4 lead">
+                    Search for polymer data by name, title, DOI, or filter by classification
+                </p>
+                <form method="get" class="row g-3">
+                    <!-- Search Box -->
+                    <div class="col-12">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" name="search" 
+                                   placeholder="Enter polymer name, abbreviation, title, or DOI..."
+                                   value="{{ current_search }}">
+                        </div>
+                    </div>
+                    
+                    <!-- Filter Section -->
+                    <div class="col-12">
+                        <div class="card bg-light bg-opacity-10 border-0">
+                            <div class="card-body">
+                                <h6 class="text-white mb-3"><i class="fas fa-filter"></i> Filter by Classification</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white small">Polymer Origin Type</label>
+                                        <select class="form-select" name="polymer_type">
+                                            <option value="">All Polymer Origin Types</option>
+                                            {% for value, label in polymer_type_choices %}
+                                                <option value="{{ value }}" {% if current_polymer_type == value %}selected{% endif %}>
+                                                    {{ label }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white small">Thermal Type</label>
+                                        <select class="form-select" name="polymer_thermal_type">
+                                            <option value="">All Thermal Types</option>
+                                            {% for value, label in polymer_thermal_type_choices %}
+                                                <option value="{{ value }}" {% if current_polymer_thermal_type == value %}selected{% endif %}>
+                                                    {{ label }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white small">Polymer Architecture</label>
+                                        <select class="form-select" name="polymer_homo_block">
+                                            <option value="">All Polymer Architectures</option>
+                                            {% for value, label in polymer_homo_block_choices %}
+                                                <option value="{{ value }}" {% if current_polymer_homo_block == value %}selected{% endif %}>
+                                                    {{ label }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label text-white small">Chain Structure</label>
+                                        <select class="form-select" name="polymer_chain_structure">
+                                            <option value="">All Chain Structures</option>
+                                            {% for value, label in polymer_chain_structure_choices %}
+                                                <option value="{{ value }}" {% if current_polymer_chain_structure == value %}selected{% endif %}>
+                                                    {{ label }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Buttons -->
+                    <div class="col-12 text-center">
+                        <button type="submit" class="btn btn-light me-2">
+                            <i class="fas fa-search"></i> Search & Filter
+                        </button>
+                        {% if current_search or current_polymer_type or current_polymer_thermal_type or current_polymer_homo_block or current_polymer_chain_structure %}
+                        <a href="{% url 'polymer_database:polymer_list' %}" class="btn btn-outline-light">
+                            <i class="fas fa-times"></i> Clear All
+                        </a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid px-4 py-5">
+    {% if current_search or current_polymer_type or current_polymer_thermal_type or current_polymer_homo_block or current_polymer_chain_structure %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="mb-0">
+                    <i class="fas fa-list"></i> Search Results
+                </h3>
+                {% if polymers %}
+                    {% if is_paginated %}
+                                    <span class="badge rounded-pill px-3 py-2 fs-6" style="background-color: #59067b;">
+                            <i class="fas fa-file-alt me-1"></i> {{ page_obj.paginator.count }} research paper{{ page_obj.paginator.count|pluralize }} found
+                        </span>
+                    {% else %}
+                        <span class="badge rounded-pill px-3 py-2 fs-6" style="background-color: #59067b;">
+                            <i class="fas fa-file-alt me-1"></i> {{ polymers|length }} research paper{{ polymers|length|pluralize }} found
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <!-- Active Filters Display -->
+            {% if current_polymer_type or current_polymer_thermal_type or current_polymer_homo_block or current_polymer_chain_structure %}
+            <div class="mb-4 p-3 bg-light rounded">
+                <small class="text-muted fw-bold mb-2 d-block">
+                    <i class="fas fa-filter me-1"></i>Active filters:
+                </small>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if current_polymer_type %}
+                        <span class="badge text-white px-3 py-2" style="background-color: #59067b;">
+                            <i class="fas fa-atom me-1"></i>Type: {{ current_polymer_type|title }}
+                        </span>
+                    {% endif %}
+                    {% if current_polymer_thermal_type %}
+                        <span class="badge text-white px-3 py-2" style="background-color: #59067b;">
+                            <i class="fas fa-temperature-high me-1"></i>Thermal: {{ current_polymer_thermal_type|title }}
+                        </span>
+                    {% endif %}
+                    {% if current_polymer_homo_block %}
+                        <span class="badge text-white px-3 py-2" style="background-color: #59067b;">
+                            <i class="fas fa-layer-group me-1"></i>Homo/Block: {{ current_polymer_homo_block|title }}
+                        </span>
+                    {% endif %}
+                    {% if current_polymer_chain_structure %}
+                        <span class="badge text-white px-3 py-2" style="background-color: #59067b;">
+                            <i class="fas fa-project-diagram me-1"></i>Structure: {{ current_polymer_chain_structure|title }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="row justify-content-center">
+        <div class="col-lg-8 text-center">
+            <div class="card">
+                <div class="card-body py-5">
+                    <i class="fas fa-flask fa-3x text-primary mb-3"></i>
+                    <h4 class="mb-3">Welcome to Polymer MD Database</h4>
+                    <p class="text-muted mb-4">
+                        Use the search form above to find specific polymers by name, or use the filters to browse by polymer classification.
+                    </p>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <div class="card border-primary h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-search fa-2x text-primary mb-2"></i>
+                                    <h6>Search by Name/DOI</h6>
+                                    <p class="small text-muted">Enter polymer name, title, or DOI</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card border-info h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-atom fa-2x text-info mb-2"></i>
+                                    <h6>Filter by Type</h6>
+                                    <p class="small text-muted">Synthetic, Natural, or Semi-Synthetic</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card border-warning h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-temperature-high fa-2x text-warning mb-2"></i>
+                                    <h6>Filter by Thermal</h6>
+                                    <p class="small text-muted">Thermoplastic, Elastomer, or Thermoset</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card border-success h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-project-diagram fa-2x text-success mb-2"></i>
+                                    <h6>Filter by Structure</h6>
+                                    <p class="small text-muted">Linear, Branched, Network, etc.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if polymers %}
+        <style>
+            .professional-table-wrapper {
+                background: white;
+                border-radius: 8px;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+                padding: 20px;
+                margin-bottom: 30px;
+                border: 1px solid #e5e7eb;
+            }
+            .scrollable-table {
+                margin: 0;
+            }
+            .scrollable-table thead th {
+                background: #59067b;
+                color: white;
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 0.85rem;
+                letter-spacing: 0.5px;
+                padding: 18px 20px;
+                border: none;
+                white-space: nowrap;
+            }
+            .scrollable-table thead th i {
+                margin-right: 8px;
+                opacity: 0.9;
+            }
+            .scrollable-table tbody tr {
+                transition: all 0.2s ease;
+                border-bottom: 1px solid #e5e7eb;
+            }
+            .scrollable-table tbody tr:hover {
+                background-color: #f9fafb;
+            }
+            .scrollable-table tbody td {
+                padding: 18px 20px;
+                vertical-align: middle;
+                border: none;
+            }
+            .scrollable-table td {
+                max-width: 300px;
+                max-height: 100px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                word-wrap: break-word;
+            }
+            .scrollable-table td:first-child {
+                max-width: 450px;
+            }
+            .scrollable-table td:nth-child(2) {
+                max-width: 280px;
+            }
+            .scrollable-table td:nth-child(3) {
+                max-width: 180px;
+                text-align: center;
+            }
+            .scrollable-table td:last-child {
+                max-width: 180px;
+                text-align: center;
+            }
+            .scrollable-table td::-webkit-scrollbar {
+                width: 6px;
+            }
+            .scrollable-table td::-webkit-scrollbar-track {
+                background: #f1f1f1;
+                border-radius: 3px;
+            }
+            .scrollable-table td::-webkit-scrollbar-thumb {
+                background: #59067b;
+                border-radius: 3px;
+            }
+            .scrollable-table td::-webkit-scrollbar-thumb:hover {
+                background: #4a055c;
+            }
+            .paper-title {
+                font-size: 1rem;
+                line-height: 1.5;
+                color: #111827;
+            }
+            .doi-code {
+                background: #f3f4f6;
+                padding: 6px 12px;
+                border-radius: 4px;
+                font-size: 0.875rem;
+                border: 1px solid #d1d5db;
+                display: inline-block;
+            }
+            .study-badge {
+                padding: 8px 16px;
+                border-radius: 4px;
+                font-weight: 600;
+                font-size: 0.875rem;
+            }
+            .action-btn {
+                border-radius: 4px;
+                padding: 8px 16px;
+                font-weight: 500;
+                transition: all 0.2s ease;
+            }
+            .action-btn:hover {
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+        </style>
+        <div class="professional-table-wrapper">
+            <div class="table-responsive">
+                <table class="table scrollable-table">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 300px;"><i class="fas fa-file-alt"></i> Research Paper Title</th>
+                            <th style="min-width: 200px;"><i class="fas fa-link"></i> DOI</th>
+                            <th style="min-width: 100px;"><i class="fas fa-flask"></i> Studies</th>
+                            <th style="min-width: 100px;"><i class="fas fa-cog"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for paper in polymers %}
+                            <tr>
+                                <td>
+                                    <div class="paper-title fw-bold">
+                                        {% if paper.title %}
+                                            {{ paper.title|convert_tags }}
+                                        {% else %}
+                                            <span class="text-muted fst-italic">(No title available)</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <code class="doi-code text-primary">{{ paper.doi }}</code>
+                                </td>
+                                <td>
+                                    <span class="badge study-badge text-white" style="background-color: #59067b;">
+                                        <i class="fas fa-vial me-1"></i>{{ paper.polymer_count }} stud{{ paper.polymer_count|pluralize:"y,ies" }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if paper.doi %}
+                                    {% with clean_doi=paper.doi|cut:"https://doi.org/"|cut:"http://doi.org/" %}
+                                    <a href="{% url 'polymer_database:polymer_by_doi' doi=clean_doi %}"
+                                       class="btn btn-outline-dark action-btn">
+                                        <i class="fas fa-eye me-1"></i> View
+                                    </a>
+                                    {% endwith %}
+                                    {% else %}
+                                    <button class="btn btn-secondary action-btn" disabled title="No DOI available">
+                                        <i class="fas fa-eye me-1"></i> View
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center pagination-lg">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if current_search %}&search={{ current_search }}{% endif %}{% if current_polymer_type %}&polymer_type={{ current_polymer_type }}{% endif %}{% if current_polymer_thermal_type %}&polymer_thermal_type={{ current_polymer_thermal_type }}{% endif %}{% if current_polymer_homo_block %}&polymer_homo_block={{ current_polymer_homo_block }}{% endif %}{% if current_polymer_chain_structure %}&polymer_chain_structure={{ current_polymer_chain_structure }}{% endif %}">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_polymer_type %}&polymer_type={{ current_polymer_type }}{% endif %}{% if current_polymer_thermal_type %}&polymer_thermal_type={{ current_polymer_thermal_type }}{% endif %}{% if current_polymer_homo_block %}&polymer_homo_block={{ current_polymer_homo_block }}{% endif %}{% if current_polymer_chain_structure %}&polymer_chain_structure={{ current_polymer_chain_structure }}{% endif %}">
+                                <i class="fas fa-angle-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link bg-primary border-primary">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_polymer_type %}&polymer_type={{ current_polymer_type }}{% endif %}{% if current_polymer_thermal_type %}&polymer_thermal_type={{ current_polymer_thermal_type }}{% endif %}{% if current_polymer_homo_block %}&polymer_homo_block={{ current_polymer_homo_block }}{% endif %}{% if current_polymer_chain_structure %}&polymer_chain_structure={{ current_polymer_chain_structure }}{% endif %}">
+                                <i class="fas fa-angle-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_polymer_type %}&polymer_type={{ current_polymer_type }}{% endif %}{% if current_polymer_thermal_type %}&polymer_thermal_type={{ current_polymer_thermal_type }}{% endif %}{% if current_polymer_homo_block %}&polymer_homo_block={{ current_polymer_homo_block }}{% endif %}{% if current_polymer_chain_structure %}&polymer_chain_structure={{ current_polymer_chain_structure }}{% endif %}">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+
+    {% else %}
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-info-circle fa-3x text-primary mb-4"></i>
+                        <h4 class="mb-3">No research papers found</h4>
+                        <p class="text-muted mb-4">Try adjusting your search criteria or add some polymer data through the admin panel.</p>
+                        <a href="/admin/" class="btn btn-primary px-4 py-2 rounded-pill">
+                            <i class="fas fa-plus me-2"></i> Add Polymer Data
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
